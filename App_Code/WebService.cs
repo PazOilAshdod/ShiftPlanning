@@ -269,22 +269,22 @@ public class WebService : System.Web.Services.WebService
         //  string PrevDate = "20200320"; //DateTime.Now.AddDays(-1).ToString("yyyyMMdd");
 
 
-        StringBuilder sb = new StringBuilder();
+        //StringBuilder sb = new StringBuilder();
 
-        sb.Append(@"
-                    SELECT work_id as WORK_ID,tag_date AS TAG_DATE,out_time AS OUT_TIME  FROM 
-                    VW_PAZ_SynelToMovements WHERE 
-                    (tag_date = '" + PrevDate + @"' And out_time='')
-                    Or
-                    (tag_date = '" + CurrentDate + @"')
-                    order by work_id,tag_date,out_time 
-                    ");
+        //sb.Append(@"
+        //            SELECT work_id as WORK_ID,tag_date AS TAG_DATE,out_time AS OUT_TIME  FROM 
+        //            VW_PAZ_SynelToMovements WHERE 
+        //            (tag_date = '" + PrevDate + @"' And out_time='')
+        //            Or
+        //            (tag_date = '" + CurrentDate + @"')
+        //            order by work_id,tag_date,out_time 
+        //            ");
 
 
 
        // DataTable dt = Dal.Harmony_GetDataTable(sb.ToString());
 
-        DataTable dtApp = Dal.ExeSp("AppReport_Action", 0, "", "", DateTime.Now.AddDays(-1), "");
+        DataTable dtApp = Dal.ExeSp("AppReport_Action",0, "", "", DateTime.Now.AddDays(-1), "",1);//tzahi add CompanyId 1 
 
 
         //DataTable dtAll = dt.Copy();
@@ -1334,11 +1334,19 @@ public class WebService : System.Web.Services.WebService
             }
 
 
-            DataTable dtSummery = Dal.ExeSp("Hasot_SetHasot", EmpId, Date, HasotTime, ShiftId, Dir, City, 6, MaslulId, Comment, CarTypeId, CarSymbol, Seq, ExtraSapId, TempStreet, StartDate, EndDate, Mdest, Mprice, HasotId, Sap_Id, HttpContext.Current.Request.Cookies["UserData"]["UserId"]);
+            DataSet dsSummery = Dal.ExeDataSetSp("Hasot_SetHasot", EmpId, Date, HasotTime, ShiftId, Dir, City, 6, MaslulId, Comment, CarTypeId, CarSymbol, Seq, ExtraSapId, TempStreet, StartDate, EndDate, Mdest, Mprice, HasotId, Sap_Id, HttpContext.Current.Request.Cookies["UserData"]["UserId"]);
+
+            DataTable dtSummery = dsSummery.Tables[0];
+
+            DataTable dtMaam = dsSummery.Tables[1];
+
+            float Maam = Helper.ConvertToFloat(dtMaam.Rows[0]["Maam"].ToString());
+
+
 
             dtSummery.Columns.RemoveAt(0);
 
-            dtSummery = SetDataTableManipulateDetails(dtSummery);
+            dtSummery = SetDataTableManipulateDetails(dtSummery,Maam);
             while (dtSummery.Columns.Count > 7)
             {
                 dtSummery.Columns.RemoveAt(7);
@@ -1371,7 +1379,7 @@ public class WebService : System.Web.Services.WebService
             var currentDate = DateTime.Now.ToString("dd_MM_yyyy_HH_ss");
             string FilePath = HttpContext.Current.Server.MapPath("~/Excel/") + currentDate + ".xlsx";
 
-            CreateNewExcelCloseXML(FilePath, dtSummery, StartDate, EndDate);
+            CreateNewExcelCloseXML(FilePath, dtSummery, StartDate, EndDate,Maam);
             // 
             //GeneratedClass ff = new GeneratedClass();
             //ff.CreatePackage(FilePath);
@@ -1403,8 +1411,20 @@ public class WebService : System.Web.Services.WebService
             }
 
 
-            DataTable dtSummery = Dal.ExeSp("Hasot_SetHasot", EmpId, Date, HasotTime, ShiftId, Dir, City, 66, MaslulId, Comment, CarTypeId, CarSymbol, Seq, ExtraSapId, TempStreet, StartDate, EndDate, Mdest, Mprice, HasotId, Sap_Id, HttpContext.Current.Request.Cookies["UserData"]["UserId"]);
-            dtSummery = SetDataTableManipulate(dtSummery);
+            //DataTable dtSummery = Dal.ExeSp("Hasot_SetHasot", EmpId, Date, HasotTime, ShiftId, Dir, City, 66, MaslulId, Comment, CarTypeId, CarSymbol, Seq, ExtraSapId, TempStreet, StartDate, EndDate, Mdest, Mprice, HasotId, Sap_Id, HttpContext.Current.Request.Cookies["UserData"]["UserId"]);
+
+            DataSet dsSummery = Dal.ExeDataSetSp("Hasot_SetHasot", EmpId, Date, HasotTime, ShiftId, Dir, City, 66, MaslulId, Comment, CarTypeId, CarSymbol, Seq, ExtraSapId, TempStreet, StartDate, EndDate, Mdest, Mprice, HasotId, Sap_Id, HttpContext.Current.Request.Cookies["UserData"]["UserId"]);
+
+            DataTable dtSummery = dsSummery.Tables[0];
+
+            DataTable dtMaam = dsSummery.Tables[1];
+
+            float Maam = Helper.ConvertToFloat(dtMaam.Rows[0]["Maam"].ToString());
+
+            dtSummery = SetDataTableManipulate(dtSummery,Maam);
+
+            //*********************
+
 
             dtSummery.Columns["MaslulDescClear"].SetOrdinal(2);
             dtSummery.Columns["MaslulDesc"].SetOrdinal(10);
@@ -1444,7 +1464,7 @@ public class WebService : System.Web.Services.WebService
             var currentDate = DateTime.Now.ToString("dd_MM_yyyy_HH_ss");
             string FilePath = HttpContext.Current.Server.MapPath("~/Excel/") + currentDate + ".xlsx";
 
-            CreateNewExcelCloseXMLOne(FilePath, dtSummery, StartDate, EndDate);
+            CreateNewExcelCloseXMLOne(FilePath, dtSummery, StartDate, EndDate,Maam);
             // 
             //GeneratedClass ff = new GeneratedClass();
             //ff.CreatePackage(FilePath);
@@ -1474,13 +1494,18 @@ public class WebService : System.Web.Services.WebService
         // החזרת נתונים
         if (Mode == "66")
         {
-            dt = SetDataTableManipulate(dt,true);
+            DataTable dtMaam = ds.Tables[1];
+            float Maam = Helper.ConvertToFloat(dtMaam.Rows[0]["Maam"].ToString());
+            dt = SetDataTableManipulate(dt, Maam, true);
 
         }
 
         else if (Mode == "6")
         {
-            dt = SetDataTableManipulateDetails(dt);
+
+            DataTable dtMaam = ds.Tables[1];
+            float Maam = Helper.ConvertToFloat(dtMaam.Rows[0]["Maam"].ToString());
+            dt = SetDataTableManipulateDetails(dt,Maam);
 
         }
 
@@ -1524,107 +1549,9 @@ public class WebService : System.Web.Services.WebService
         HttpContext.Current.Response.Write(ConvertDataTabletoString(dt));
     }
 
-    private int CreateNewMaslulId(DataSet ds,ref bool IsAllHaveCity, string City = null)
-    {
-        List<Maslulim> Maslulim = new List<Maslulim>();
-        List<HasotTemplate> HasotTemplateList = new List<HasotTemplate>();
+   
 
-        int CurrentMaslulId = 0;
-        
-        Maslulim CurrentMaslul = new Maslulim();
-        foreach (DataRow row in ds.Tables[0].Rows)
-        {
-            HasotTemplate Obj = new HasotTemplate(row);
-            HasotTemplateList.Add(Obj);
-
-            CurrentMaslulId = (int)Obj.MaslulId;
-        }
-
-
-
-        foreach (DataRow row in ds.Tables[1].Rows)
-        {
-            Maslulim Obj = new Maslulim(row);
-            Maslulim.Add(Obj);
-
-            if (Obj.Id == CurrentMaslulId)
-                CurrentMaslul = Obj;
-
-
-        }
-        int res = 0;
-
-        if(HasotTemplateList.Count==1 && HasotTemplateList[0].EmpNo == "0" || CurrentMaslul.Sap_Id==99)
-        {
-            if (CurrentMaslul.AllCity.Contains(City) || CurrentMaslul.Sap_Id == 99)
-            {
-                IsAllHaveCity = true;
-                return CurrentMaslulId;
-
-            }
-            else
-            {
-                return 0;
-
-            }
-
-        }
-
-
-
-
-        var MaslulimSearch = Maslulim.Where(x => x.Type == CurrentMaslul.Type).ToList();
-        var AllCityInSeq = HasotTemplateList.Where(x=>x.CityCode!="").Select(x => x.CityCode).ToList();
-        if (!string.IsNullOrEmpty(City)) AllCityInSeq.Add(City);
-        List<NewMaslulim> NewMaslulimList = new List<NewMaslulim>();
-        foreach (var item in MaslulimSearch.OrderByDescending(x => x.AllCity.Count))
-        {
-            IEnumerable<string> both = item.AllCity.Intersect(AllCityInSeq.Distinct());
-
-            if (both.Count() >= AllCityInSeq.Distinct().Count()) IsAllHaveCity = true;
-
-            if (both.Count() > 0)
-            {
-                NewMaslulim nm = new NewMaslulim();
-                nm.MaslulId = item.Id;
-                nm.BothMaslulCount = both.Count();
-                nm.MaslulCityCount = item.AllCity.Count;
-
-                NewMaslulimList.Add(nm);
-                //return item.Id;
-
-            }
-
-            //if (both.Count() > 1)
-            //{
-            //    return item.Id;
-            //}
-
-            //if (both.Count() == 1)
-            //{
-            //    res = item.Id;
-
-            //}
-
-        }
-
-        if (NewMaslulimList.Count > 0)
-        {
-            var ResMaslul = NewMaslulimList.OrderByDescending(x=>x.BothMaslulCount).ThenBy(x => x.MaslulCityCount - x.BothMaslulCount).FirstOrDefault();
-
-            return ResMaslul.MaslulId;
-
-        }
-
-
-
-
-        return res;
-
-
-    }
-
-    private DataTable SetDataTableManipulate(DataTable dt,bool isFromScreen=false)
+    private DataTable SetDataTableManipulate(DataTable dt, float Maam, bool isFromScreen=false)
     {
         DataTable NewDt = dt.Clone();
         NewDt.Clear();
@@ -1740,7 +1667,7 @@ public class WebService : System.Web.Services.WebService
 
 
         }
-        MamAllForReport = TotalAllForReport * 0.17;
+        MamAllForReport = TotalAllForReport * Maam;
         TashlumForReport = MamAllForReport + TotalAllForReport;
         NewDt.Rows[0]["TotalAllForReport"] = TotalAllForReport.ToString("N2");
         NewDt.Rows[0]["MamAllForReport"] = MamAllForReport.ToString("N2");
@@ -1750,7 +1677,7 @@ public class WebService : System.Web.Services.WebService
         return NewDt;
     }
 
-    private DataTable SetDataTableManipulateDetails(DataTable dt)
+    private DataTable SetDataTableManipulateDetails(DataTable dt, float Maam)
     {
 
 
@@ -1769,7 +1696,7 @@ public class WebService : System.Web.Services.WebService
         if (TotalAllForReport > 0)
         {
 
-            MamAllForReport = TotalAllForReport * 0.17;
+            MamAllForReport = TotalAllForReport * Maam;
             TashlumForReport = MamAllForReport + TotalAllForReport;
 
 
@@ -1790,7 +1717,7 @@ public class WebService : System.Web.Services.WebService
         return dt;
     }
 
-    private void CreateNewExcelCloseXML(string FilePath, DataTable dataTable, string StartDate, string EndDate)
+    private void CreateNewExcelCloseXML(string FilePath, DataTable dataTable, string StartDate, string EndDate,float MaamGeneric)
     {
         using (var workbook = new XLWorkbook() { RightToLeft = true })
         {
@@ -1895,7 +1822,7 @@ public class WebService : System.Web.Services.WebService
             worksheet.Cell(8 + dataTable.Rows.Count, 6).Style.Font.Bold = true;
 
             var Sum = worksheet.Evaluate("SUM(G5:G" + (5 + dataTable.Rows.Count) + ")");
-            var Maam = (double)Sum * 0.17;
+            var Maam = (double)Sum * MaamGeneric;
             var Total = (double)Sum + Maam;
 
 
@@ -1919,7 +1846,7 @@ public class WebService : System.Web.Services.WebService
         }
     }
 
-    private void CreateNewExcelCloseXMLOne(string FilePath, DataTable dataTable, string StartDate, string EndDate)
+    private void CreateNewExcelCloseXMLOne(string FilePath, DataTable dataTable, string StartDate, string EndDate, float MaamGeneric)
     {
         using (var workbook = new XLWorkbook() { RightToLeft = true })
         {
@@ -2047,7 +1974,7 @@ public class WebService : System.Web.Services.WebService
         
 
             var Sum = worksheet.Evaluate("SUM(I5:I" + (5 + dataTable.Rows.Count) + ")");
-            var Maam = (double)Sum * 0.17;
+            var Maam = (double)Sum * MaamGeneric;
             var Total = (double)Sum + Maam;
 
 
@@ -2070,6 +1997,117 @@ public class WebService : System.Web.Services.WebService
             workbook.SaveAs(FilePath);
         }
     }
+
+
+
+
+
+
+
+    private int CreateNewMaslulId(DataSet ds, ref bool IsAllHaveCity, string City = null)
+    {
+        List<Maslulim> Maslulim = new List<Maslulim>();
+        List<HasotTemplate> HasotTemplateList = new List<HasotTemplate>();
+
+        int CurrentMaslulId = 0;
+
+        Maslulim CurrentMaslul = new Maslulim();
+        foreach (DataRow row in ds.Tables[0].Rows)
+        {
+            HasotTemplate Obj = new HasotTemplate(row);
+            HasotTemplateList.Add(Obj);
+
+            CurrentMaslulId = (int)Obj.MaslulId;
+        }
+
+
+
+        foreach (DataRow row in ds.Tables[1].Rows)
+        {
+            Maslulim Obj = new Maslulim(row);
+            Maslulim.Add(Obj);
+
+            if (Obj.Id == CurrentMaslulId)
+                CurrentMaslul = Obj;
+
+
+        }
+        int res = 0;
+
+        if (HasotTemplateList.Count == 1 && HasotTemplateList[0].EmpNo == "0" || CurrentMaslul.Sap_Id == 99)
+        {
+            if (CurrentMaslul.AllCity.Contains(City) || CurrentMaslul.Sap_Id == 99)
+            {
+                IsAllHaveCity = true;
+                return CurrentMaslulId;
+
+            }
+            else
+            {
+                return 0;
+
+            }
+
+        }
+
+
+
+
+        var MaslulimSearch = Maslulim.Where(x => x.Type == CurrentMaslul.Type).ToList();
+        var AllCityInSeq = HasotTemplateList.Where(x => x.CityCode != "").Select(x => x.CityCode).ToList();
+        if (!string.IsNullOrEmpty(City)) AllCityInSeq.Add(City);
+        List<NewMaslulim> NewMaslulimList = new List<NewMaslulim>();
+        foreach (var item in MaslulimSearch.OrderByDescending(x => x.AllCity.Count))
+        {
+            IEnumerable<string> both = item.AllCity.Intersect(AllCityInSeq.Distinct());
+
+            if (both.Count() >= AllCityInSeq.Distinct().Count()) IsAllHaveCity = true;
+
+            if (both.Count() > 0)
+            {
+                NewMaslulim nm = new NewMaslulim();
+                nm.MaslulId = item.Id;
+                nm.BothMaslulCount = both.Count();
+                nm.MaslulCityCount = item.AllCity.Count;
+
+                NewMaslulimList.Add(nm);
+                //return item.Id;
+
+            }
+
+            //if (both.Count() > 1)
+            //{
+            //    return item.Id;
+            //}
+
+            //if (both.Count() == 1)
+            //{
+            //    res = item.Id;
+
+            //}
+
+        }
+
+        if (NewMaslulimList.Count > 0)
+        {
+            var ResMaslul = NewMaslulimList.OrderByDescending(x => x.BothMaslulCount).ThenBy(x => x.MaslulCityCount - x.BothMaslulCount).FirstOrDefault();
+
+            return ResMaslul.MaslulId;
+
+        }
+
+
+
+
+        return res;
+
+
+    }
+
+
+
+
+
     private void SetRangeStyle(IXLRange rngTotals)
     {
         rngTotals.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right; rngTotals.Style.Border.TopBorder = XLBorderStyleValues.Thin; rngTotals.Style.Border.InsideBorder = XLBorderStyleValues.Dotted; rngTotals.Style.Border.OutsideBorder = XLBorderStyleValues.Thin; rngTotals.Style.Border.LeftBorder = XLBorderStyleValues.Thin; rngTotals.Style.Border.RightBorder = XLBorderStyleValues.Thin; rngTotals.Style.Border.TopBorder = XLBorderStyleValues.Thin;
