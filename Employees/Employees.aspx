@@ -6,6 +6,33 @@
     <!--Demo form validation  Script Start-->
     <link href="../assets/css/rtl-css/typeahead.js-bootstrap.css" rel="stylesheet" type="text/css" />
     <script src="../assets/js/bootstrap3-typeahead.min.js" type="text/javascript"></script>
+    <style type="text/css">
+        .dvEmpFlags {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 20px;
+            padding: 8px 15px;
+            background-color: lemonchiffon;
+        }
+
+        .dvEmpFlags label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+            font-weight: normal;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .dvEmpFlags input[type=checkbox] {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            flex: none;
+        }
+    </style>
     <script type="text/javascript">
 
 
@@ -68,6 +95,23 @@
                 } else {
                     var data = Ajax("Hasot_SetHasaForEmp", "EmpNo=" + selectedEmp + "&IsHasa=10&IsImahot=0");
 
+                }
+            });
+
+            // WTAS-893 - עובד שאינו זכאי למנות לילה ושבת לא יופיע בחלוקת מנות אוכל
+            $("#chIsNotEntitledFood").change(function () {
+
+                if (!selectedEmp) {
+                    this.checked = false;
+                    return;
+                }
+
+                var IsNotEntitled = (this.checked) ? 1 : 0;
+                var data = Ajax("Food_GetSetEmpNotEntitled", "EmpNo=" + selectedEmp + "&IsNotEntitled=" + this.checked);
+
+                if (!data[0] || data[0].IsNotEntitled != IsNotEntitled) {
+                    this.checked = !this.checked;
+                    bootbox.alert("שמירת הזכאות למנות נכשלה");
                 }
             });
 
@@ -181,6 +225,9 @@
 
                     $('#chIsImahot').prop('checked', false);
                 }
+
+                var foodData = Ajax("Food_GetSetEmpNotEntitled", "EmpNo=" + EmpNo);
+                $('#chIsNotEntitledFood').prop('checked', !!foodData[0] && foodData[0].IsNotEntitled == 1);
 
 
 
@@ -468,12 +515,10 @@
                                 <input type="text" id="txtAddress" disabled="" class="form-control rounded">
                             </div>
                              
-                            <div class="col-md-3" style="padding-right:35px;background-color:lemonchiffon"">
-                                <input type="checkbox" id="chIsHasa" style="width:20px;height:20px" name="chIsHasa" value="1" />
-                              &nbsp;זכאי/ת להסעה? &nbsp;
-                              
-                                <input type="checkbox" id="chIsImahot" style="width:20px;height:20px" name="chIsImahot"  value="1" />
-                                &nbsp;אמא עובדת? &nbsp;
+                            <div class="col-md-3 dvEmpFlags">
+                                <label for="chIsHasa"><input type="checkbox" id="chIsHasa" name="chIsHasa" value="1" />זכאי/ת להסעה?</label>
+                                <label for="chIsImahot"><input type="checkbox" id="chIsImahot" name="chIsImahot" value="1" />אמא עובדת?</label>
+                                <label for="chIsNotEntitledFood"><input type="checkbox" id="chIsNotEntitledFood" name="chIsNotEntitledFood" value="1" />אינו זכאי למנות לילה ושבת</label>
                             </div>
 
                           

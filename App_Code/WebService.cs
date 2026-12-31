@@ -2367,6 +2367,18 @@ public class WebService : System.Web.Services.WebService
 
     #region Foods
 
+    // WTAS-893 - get/set the "not entitled to night and shabbat meals" mark. Without IsNotEntitled - read only
+    [WebMethod]
+    public void Food_GetSetEmpNotEntitled()
+    {
+        string EmpNo = GetParams("EmpNo");
+        string IsNotEntitled = GetParamsValueIfExist("IsNotEntitled");
+        string UserId = HttpContext.Current.Request.Cookies["UserData"]["UserId"];
+
+        DataTable dt = Dal.ExeSp("Food_GetSetEmpNotEntitled", EmpNo, IsNotEntitled, UserId);
+        HttpContext.Current.Response.Write(ConvertDataTabletoString(dt));
+    }
+
     [WebMethod]
     public void Food_GetShiftTimes()
     {
